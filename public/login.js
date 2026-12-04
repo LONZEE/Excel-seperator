@@ -22,6 +22,12 @@ function showAuthError(error) {
 
 const ready = authRequest('session').then((session) => {
   if (session.authenticated) window.location.replace('/');
+  if (!session.recoverySupported) {
+    document.querySelector('label[for="code"]').textContent = 'Google Authenticator code';
+    document.getElementById('code').maxLength = 6;
+    document.getElementById('code').inputMode = 'numeric';
+    document.getElementById('manualRecovery').hidden = false;
+  }
 });
 ready.catch(showAuthError);
 

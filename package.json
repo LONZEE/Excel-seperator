@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "admin": "node --env-file-if-exists=.env scripts/admin.js",
+    "setup:render": "node scripts/setup-render.js",
     "test": "node --test"
   },
   "engines": {

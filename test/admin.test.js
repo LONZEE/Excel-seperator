@@ -8,8 +8,8 @@ const { once } = require('node:events');
 const XLSX = require('xlsx');
 const { createApp } = require('../server');
 const { loadConfig } = require('../lib/config');
-const { openDatabase } = require('../lib/database');
-const { hashPassword, totpFor } = require('../lib/auth');
+const { openAppDatabase } = require('../lib/database');
+const { hashPassword, totpFor, encrypt } = require('../lib/credentials');
 const { createReportService, reportWorkbook, dateRange } = require('../lib/reports');
 
 const password = 'test-only-password-with-enough-length';
@@ -46,17 +46,26 @@ function mockIpos(calls = []) {
   };
 }
 
-async function fixture(t) {
+async function fixture(t, environmentManaged = false) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'admin-tool-test-'));
+  const encryptionKey = crypto.randomBytes(32);
+  const secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+  const passwordHash = await hashPassword(password);
   const config = loadConfig({
     SESSION_SECRET: crypto.randomBytes(32).toString('hex'),
-    ENCRYPTION_KEY: crypto.randomBytes(32).toString('hex'),
-    DATA_DIR: dir
+    ENCRYPTION_KEY: encryptionKey.toString('hex'),
+    DATA_DIR: dir,
+    ...(environmentManaged ? {
+      AUTH_STORAGE: 'environment', ADMIN_EMAIL: 'admin@example.test',
+      ADMIN_PASSWORD_HASH: passwordHash, ADMIN_TOTP_SECRET: encrypt(secret, encryptionKey)
+    } : {})
   });
   config.ipos = ipos;
-  let db = openDatabase(dir);
-  db.prepare('INSERT INTO admin (id, email, password_hash) VALUES (1, ?, ?)')
-    .run('admin@example.test', await hashPassword(password));
+  let db = openAppDatabase(config);
+  if (!environmentManaged) {
+    db.prepare('INSERT INTO admin (id, email, password_hash) VALUES (1, ?, ?)')
+      .run('admin@example.test', passwordHash);
+  }
   let server;
   let base;
   async function start() {
@@ -93,11 +102,12 @@ async function fixture(t) {
   }
   return {
     client,
+    dataDir: dir,
     get db() { return db; },
     async restart() {
       await new Promise((resolve) => server.close(resolve));
       db.close();
-      db = openDatabase(dir);
+      db = openAppDatabase(config);
       await start();
     }
   };
@@ -155,6 +165,51 @@ test('password alone cannot access payroll, APIs or exports; enrollment, recover
   await secondRequest('/api/auth/session');
   await secondRequest('/api/auth/login', { email: 'admin@example.test', password });
   assert.equal((await secondRequest('/api/auth/verify', { code: verified.data.recoveryCodes[2] })).status, 200);
+});
+
+test('Render Free keeps configured admin but revokes sessions on restart and disables recovery enrollment', async (t) => {
+  const state = await fixture(t, true);
+  const request = state.client();
+  const secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+  assert.equal((await request('/api/auth/session')).data.recoverySupported, false);
+  const login = await request('/api/auth/login', { email: 'admin@example.test', password });
+  assert.equal(login.data.enrollmentRequired, false);
+  assert.equal((await request('/api/auth/enrollment')).status, 409);
+  const code = totpFor(secret, 'admin@example.test').generate();
+  const verified = await request('/api/auth/verify', { code });
+  assert.equal(verified.status, 200);
+  assert.equal(verified.data.recoveryCodes, undefined);
+  assert.equal((await request('/reports')).status, 200);
+  const recoveryCode = '0'.repeat(32);
+  state.db.prepare('INSERT INTO recovery_codes (hash) VALUES (?)')
+    .run(crypto.createHash('sha256').update(recoveryCode).digest('hex'));
+  await request('/api/auth/logout', {});
+  await request('/api/auth/session');
+  await request('/api/auth/login', { email: 'admin@example.test', password });
+  assert.equal((await request('/api/auth/verify', { code: recoveryCode })).status, 401);
+  await state.restart();
+  assert.equal((await request('/api/auth/session')).data.authenticated, false);
+  assert.equal((await request('/api/reports/transactions')).status, 401);
+  await request('/api/auth/login', { email: 'admin@example.test', password });
+  const reauthenticated = await request('/api/auth/verify', {
+    code: totpFor(secret, 'admin@example.test').generate()
+  });
+  assert.equal(reauthenticated.status, 200, 'same provisioned account survives restart');
+  assert.deepEqual(fs.readdirSync(state.dataDir), [], 'environment mode writes no database files');
+});
+
+test('Render Free refuses incomplete or mismatched private setup instead of creating a default admin', async () => {
+  const encryptionKey = crypto.randomBytes(32);
+  const settings = {
+    SESSION_SECRET: crypto.randomBytes(32).toString('hex'), ENCRYPTION_KEY: encryptionKey.toString('hex'),
+    AUTH_STORAGE: 'environment'
+  };
+  assert.throws(() => loadConfig(settings), /requires valid ADMIN_EMAIL/);
+  const config = loadConfig({
+    ...settings, ADMIN_EMAIL: 'admin@example.test', ADMIN_PASSWORD_HASH: await hashPassword(password),
+    ADMIN_TOTP_SECRET: encrypt('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', crypto.randomBytes(32))
+  });
+  assert.throws(() => openAppDatabase(config), /cannot be decrypted/);
 });
 
 test('pending password sessions expire and password attempts are limited', async (t) => {

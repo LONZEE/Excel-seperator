@@ -1,9 +1,12 @@
 const { loadConfig } = require('../lib/config');
 const { openDatabase } = require('../lib/database');
-const { hashPassword } = require('../lib/auth');
+const { hashPassword } = require('../lib/credentials');
 
 async function main() {
   const config = loadConfig();
+  if (config.authStorage === 'environment') {
+    throw new Error('Environment-managed credentials cannot be changed here. Run npm run setup:render privately and replace the Render environment settings.');
+  }
   const db = openDatabase(config.dataDir);
   try {
     if (process.argv.includes('--reset-mfa')) {

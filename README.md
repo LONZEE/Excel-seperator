@@ -5,7 +5,7 @@ Private Node/Express app with two admin-only pages:
 - **Payroll workspace:** preserves Excel/CSV upload, trainer commissions, filtering, ZIP splitting, summary export, and existing Google Sheets integration.
 - **iPOSpays reports:** closed-batch card/cash transaction details by inclusive **batch date**, batch totals, and Excel export.
 
-Sign-in requires an explicitly provisioned admin email/password **and** Google Authenticator (TOTP). There is no public signup. This initial version supports one admin, one configured TPN, and one server instance.
+Sign-in requires an explicitly provisioned admin email/password **and** Google Authenticator (TOTP). There is no public signup. This initial version supports one admin, one configured TPN, and one server instance. Render Free uses private environment-provisioned credentials; local or paid-disk hosting can use persistent SQLite enrollment and recovery codes.
 
 ## Local setup
 
@@ -30,11 +30,11 @@ try { npm run admin } finally { Remove-Item Env:\ADMIN_PASSWORD; Remove-Item Env
 npm start
 ```
 
-Open http://localhost:3000. First sign-in shows an Authenticator QR code; enrollment is completed only after verifying a code. Save the ten single-use recovery codes when displayed. Thereafter use your password plus an Authenticator code or recovery code.
+Open http://localhost:3000. In this default SQLite mode, first sign-in shows an Authenticator QR code; enrollment is completed only after verifying a code. Save the ten single-use recovery codes when displayed. Thereafter use your password plus an Authenticator code or recovery code.
 
 Sessions expire after 30 minutes idle or eight hours from verification. Password-only sessions expire after five minutes and cannot access reports, exports, payroll, or its upload endpoints. Password/MFA attempts and reporting calls are rate-limited. Responses are not cached; modifying requests require the configured origin and a session-bound request token.
 
-### Recovery / maintenance
+### SQLite recovery / maintenance
 
 Run these commands **only in a trusted server shell** with access to the same environment and persistent data:
 
@@ -72,17 +72,29 @@ To switch to sandbox, set `IPOS_ENVIRONMENT=sandbox`, replace the API key, secre
 - The screen previews up to 500 detail rows. Excel includes all returned detail rows, batch summaries, and coverage notes. Export refreshes the same dates; it can differ from an earlier preview if upstream data changes.
 - Full account/card data, processor configuration, credentials and upstream tokens are not returned to the browser. Reports are fetched on demand, not saved in the app database.
 
-## Deploy on Render (recommended)
+## Deploy on Render Free (no other provider)
 
-Use a **Node Web Service**, not a Static Site. A paid instance with a persistent disk is required for this SQLite-backed version; an ephemeral/free filesystem would lose the admin and sessions on redeploy. See [Render persistent disks](https://render.com/docs/disks).
+Use a **Free Node Web Service**, not a Static Site. Do not attach a paid disk or database. Free service files disappear on restart/sleep, so `AUTH_STORAGE=environment` loads the admin from private Render environment settings and keeps **only temporary sessions/replay state in memory**. No account data is written to the filesystem.
 
-1. Connect the repository to a new Node Web Service.
-2. Select Node 24 (for example `NODE_VERSION=24`) and set build command `npm ci`, start command `npm start`, and health-check path `/health`.
-3. Attach a persistent disk at the host's mount path (for example Render's `/var/data`). Set `DATA_DIR` to that exact mount path. Keep a single service instance.
-4. Set `NODE_ENV=production` and `APP_ORIGIN` to the final HTTPS origin, without a path, e.g. `https://your-service.onrender.com`.
-5. Add independently generated `SESSION_SECRET` and `ENCRYPTION_KEY`, plus the private iPOSpays variables above, to Render's environment settings.
-6. Deploy, then use Render's **Shell** to provision the admin with `npm run admin` and privately entered `ADMIN_EMAIL`/`ADMIN_PASSWORD`. Remove bootstrap credentials afterward. Do not run admin provisioning during the build; the persistent disk is available at runtime, not build time.
-7. Verify password + Authenticator enrollment, sign-out, unauthorized report rejection, then a short known batch-date range before relying on live reports.
+1. Connect this repository, branch `main`, to a new Node Web Service. Choose **Free**, keep one instance, set build command `npm ci`, start command `npm start`, and health-check path `/health`.
+2. Note the final service URL (for example `https://your-service.onrender.com`). On **your own computer**, in an interactive terminal in this repository, run:
+
+   ```powershell
+   npm run setup:render
+   ```
+
+3. Enter the final URL, admin email, and a password of at least 14 characters. Password/code entry is hidden. Open the local HTML file named by the tool privately, scan its QR code using Google Authenticator, and verify a code in the terminal. The QR file is automatically deleted when setup finishes; close its browser tab too.
+4. The tool creates the git-ignored **`.env.render`** containing `NODE_VERSION=24`, `NODE_ENV=production`, `AUTH_STORAGE=environment`, `APP_ORIGIN`, independently generated session/encryption keys, admin email, password hash, and encrypted Authenticator secret. **Do not paste this file into chat, publish it, or commit it.**
+5. In Render's environment configuration, choose **Add from .env** and import the file contents privately yourself. Do not add a plaintext `ADMIN_PASSWORD`. Add your iPOSpays variables privately as described above; until configured, reports show an explicit setup error.
+6. Deploy/redeploy, open the live URL, and verify password + Authenticator sign-in, sign-out, and unauthorized report rejection. Keep a secure backup of the private settings, then remove the local `.env.render` copy. If the service URL changes, update `APP_ORIGIN`.
+
+**Free-mode trade-offs:** Restarts/redeploys/sleep revoke every session but do not change the configured admin or Authenticator account. Rate limits and the used-TOTP-step counter also reset, so replay prevention is only within one running process. There are **no recovery codes or browser-based enrollment/reset** in this mode. If you lose your password or Authenticator, securely remove/back up the old local `.env.render`, rerun private setup, and replace the entire generated environment set in Render. Regenerating keys invalidates existing sessions. Do not use `npm run admin` to modify an environment-managed account.
+
+Render Free sleeps after 15 idle minutes and can take about a minute to wake up. It has monthly usage quotas and is not intended for dependable production workloads. Keep usage within free allowances; Free compute is not a guarantee against workspace-level bandwidth/build overages if you have billing enabled. Do not upgrade plans or add paid resources; review available workspace spend controls. See [Render Free limitations](https://render.com/docs/free). Render's free Postgres expires after 30 days and is deliberately **not used**.
+
+### Optional paid persistent-disk mode
+
+For persistent sessions, browser enrollment and one-time recovery codes, use a paid instance with [persistent disk](https://render.com/docs/disks). Set `AUTH_STORAGE=sqlite`, `DATA_DIR` to the disk's exact mount path, `NODE_VERSION=24`, `NODE_ENV=production`, the correct HTTPS `APP_ORIGIN`, and independently generated `SESSION_SECRET`/`ENCRYPTION_KEY`. Provision the admin using `npm run admin` in the trusted runtime shell with private `ADMIN_EMAIL`/`ADMIN_PASSWORD`, then remove the bootstrap password. Do not provision during build; persistent disks are available at runtime only.
 
 Production cookies are HTTPS-only. Production assumes one trusted reverse proxy (Render). Adjust proxy trust before using a different network topology; never expose this configuration directly behind untrusted proxies.
 

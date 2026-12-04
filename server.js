@@ -7,7 +7,7 @@ const session = require('express-session');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const { loadConfig } = require('./lib/config');
-const { openDatabase, SQLiteSessionStore } = require('./lib/database');
+const { openAppDatabase, SQLiteSessionStore } = require('./lib/database');
 const { createAuthRouter, requireAdmin, isAuthenticated, asyncRoute } = require('./lib/auth');
 const { createReportService, reportWorkbook } = require('./lib/reports');
 
@@ -258,7 +258,7 @@ function createApp(config, db, options = {}) {
 if (require.main === module) {
   try {
     const config = loadConfig();
-    const db = openDatabase(config.dataDir);
+    const db = openAppDatabase(config);
     createApp(config, db).listen(config.port, () => {
       console.log(`Admin reporting tool listening on port ${config.port}`);
     });
