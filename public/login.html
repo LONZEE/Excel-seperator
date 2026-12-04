@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin sign-in | Pump Nation</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/login.js" defer></script>
+  </head>
+  <body>
+    <main class="auth-shell">
+      <section class="upload-panel auth-card">
+        <p class="eyebrow">Pump Nation / Admin only</p>
+        <h1 class="h3">Sign in</h1>
+        <p class="text-muted">Use your admin password, then Google Authenticator.</p>
+        <form id="loginForm">
+          <label for="email" class="form-label">Email</label>
+          <input id="email" type="email" autocomplete="username" class="form-control mb-3" required maxlength="254" />
+          <label for="password" class="form-label">Password</label>
+          <input id="password" type="password" autocomplete="current-password" class="form-control mb-3" required maxlength="1024" />
+          <button class="btn btn-primary w-100" type="submit">Continue</button>
+        </form>
+        <section id="enrollment" hidden>
+          <h2 class="h5">Set up Google Authenticator</h2>
+          <p>In the Authenticator app, add an account and scan this QR code, or enter the setup key manually.</p>
+          <img id="qrCode" alt="Authenticator enrollment QR code" width="220" height="220" />
+          <p class="mt-2">Setup key: <code id="setupKey" class="setup-key"></code></p>
+          <p class="text-muted small">Keep this key private. Verify a code below to finish enrollment.</p>
+        </section>
+        <form id="mfaForm" hidden>
+          <label for="code" class="form-label">Authenticator code or unused recovery code</label>
+          <input id="code" type="text" autocomplete="one-time-code" class="form-control mb-3" required maxlength="32" />
+          <button class="btn btn-primary w-100" type="submit">Verify and sign in</button>
+          <a href="/login" class="d-block mt-3">Start over</a>
+        </form>
+        <section id="recovery" hidden>
+          <h2 class="h5">Save your recovery codes now</h2>
+          <p>Each code works once, together with your password. Store them in a password manager. They will not be shown again.</p>
+          <pre id="recoveryCodes" class="recovery-codes"></pre>
+          <a href="/" class="btn btn-primary w-100">I saved my recovery codes</a>
+        </section>
+        <p id="authStatus" class="status-message mb-0" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+  </body>
+</html>

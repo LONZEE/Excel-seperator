@@ -30,6 +30,42 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.auth-card {
+  width: min(100%, 480px);
+}
+
+.admin-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.admin-nav a {
+  color: var(--brand-dark);
+}
+
+.admin-nav [aria-current="page"] {
+  font-weight: 700;
+}
+
+.setup-key,
+.recovery-codes {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 body {
   min-width: 320px;
   margin: 0;

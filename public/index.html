@@ -19,11 +19,17 @@
             <div class="app-mark"><i class="bi bi-file-earmark-spreadsheet"></i></div>
             <div>
               <p class="eyebrow mb-1">Pump Nation</p>
-              <h1 class="h3 mb-0">The Report Wholesales couldn't Do.</h1>
+              <h1 class="h3 mb-0">Payroll workspace</h1>
               <p class="text-muted small mb-0 mt-1">Upload transactions, review trainer payouts, then sync to the master sheet.</p>
             </div>
           </div>
         </header>
+        <nav class="admin-nav" aria-label="Admin navigation">
+          <a href="/" aria-current="page">Payroll workspace</a>
+          <a href="/reports">iPOSpays reports</a>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="logoutButton">Sign out</button>
+        </nav>
+        <p id="adminStatus" class="text-danger mb-0" role="status"></p>
 
         <section class="upload-panel">
           <form id="uploadForm">
@@ -157,6 +163,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="/admin.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

@@ -4,13 +4,23 @@
   "description": "Quick app to split Excel rows by External Reference Id",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "admin": "node --env-file-if-exists=.env scripts/admin.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24.0.0"
   },
   "license": "MIT",
   "dependencies": {
     "archiver": "^7.0.1",
     "express": "^4.21.1",
+    "express-rate-limit": "^8.2.1",
+    "express-session": "^1.18.2",
+    "helmet": "^8.1.0",
     "multer": "^2.0.2",
+    "otpauth": "^9.4.1",
+    "qrcode": "^1.5.4",
     "xlsx": "^0.18.5"
   }
 }

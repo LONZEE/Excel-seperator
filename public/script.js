@@ -179,9 +179,10 @@ function routeTransaction(row, targetHeader, amountHeader) {
   const amount = amountHeader ? parseNumericValue(row[amountHeader]) : null;
   const transactionType = transactionHeader ? String(row[transactionHeader]).trim().toUpperCase() : '';
   const responseCode = responseCodeHeader ? String(row[responseCodeHeader]).trim() : '';
+  const isApproved = responseCode === '0' || responseCode === '00';
   const isFridgeItemSale = amount > 0 && amount < 20 &&
     (!transactionHeader || transactionType === 'SALE') &&
-    (!responseCodeHeader || responseCode === '00');
+    (!responseCodeHeader || isApproved);
 
   return routeExternalReferenceId(
     row[targetHeader],

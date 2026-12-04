@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>iPOSpays reports | Pump Nation</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/admin.js" defer></script>
+    <script src="/reports.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell container-fluid px-3 px-md-4 py-4">
+      <section class="workspace mx-auto">
+        <header class="app-header">
+          <p class="eyebrow mb-1">Pump Nation / Admin only</p>
+          <h1 class="h3">iPOSpays reports</h1>
+          <nav class="admin-nav" aria-label="Admin navigation">
+            <a href="/">Payroll workspace</a>
+            <a href="/reports" aria-current="page">iPOSpays reports</a>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="logoutButton">Sign out</button>
+          </nav>
+          <p id="adminStatus" class="text-danger mb-0" role="status"></p>
+        </header>
+        <section class="upload-panel">
+          <h2 class="h5">Closed-batch transaction history</h2>
+          <p class="text-muted">Choose up to 31 inclusive batch dates. This is settlement history, not a transaction-date search; open and unsettled payments are not included.</p>
+          <p id="environmentLabel" class="eyebrow"></p>
+          <form id="reportForm" class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label for="startDate" class="form-label">First batch date</label>
+              <input id="startDate" type="date" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+              <label for="endDate" class="form-label">Last batch date</label>
+              <input id="endDate" type="date" class="form-control" required />
+            </div>
+            <div class="col-md-auto">
+              <button id="generateReport" class="btn btn-primary" type="submit">Generate report</button>
+            </div>
+            <div class="col-md-auto">
+              <button id="exportReport" class="btn btn-outline-success" type="button" disabled>Download Excel</button>
+            </div>
+          </form>
+          <p id="reportStatus" class="status-message mb-0" role="status" aria-live="polite"></p>
+        </section>
+        <section id="reportResults" class="preview-panel" hidden>
+          <div class="panel-heading">
+            <h2 class="h5">Report results</h2>
+            <p id="reportSummary"></p>
+            <p id="reportCoverage" class="text-muted small"></p>
+            <p id="reportWarnings" class="text-danger"></p>
+            <p id="rowNotice" class="text-muted small"></p>
+          </div>
+          <div class="tableWrap">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Batch date</th><th>Batch</th><th>Transaction date</th><th>Transaction ID</th>
+                  <th>Payment</th><th>Type</th><th>External reference</th><th>Void flag</th>
+                  <th>Amount</th><th>Tip</th><th>Fee</th>
+                </tr>
+              </thead>
+              <tbody id="reportRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>
